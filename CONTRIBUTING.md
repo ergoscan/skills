@@ -4,7 +4,7 @@ Issues and pull requests are welcome.
 
 - Keep each skill self-contained: a folder with `SKILL.md`, and optional `scripts/`, `references/`,
   `tests/`.
-- Scripts use the Python standard library only and run on Python 3.9+.
+- Scripts use the Python standard library only and run on Python 3.10+.
 - Every API path or field a skill relies on must be checked against the live API
   (`https://api.ergoscan.me`) when you add it.
 - Tests run offline: save real responses as fixtures or replace `ergoscan_api.get`.

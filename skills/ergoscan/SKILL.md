@@ -83,7 +83,7 @@ Full list with parameters: [API reference](references/api.md). The machine-reada
 
 ## Helper script
 
-`scripts/ergoscan.py` uses only the Python 3.9+ standard library:
+`scripts/ergoscan.py` uses only the Python 3.10+ standard library:
 
 ```bash
 python3 scripts/ergoscan.py resolve 1937000           # height, id, address or token name → kind + links

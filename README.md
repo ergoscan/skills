@@ -34,7 +34,7 @@ Each folder works on its own; copy it whole so `SKILL.md` stays at its root.
 
 ## Requirements
 
-- Python 3.9 or newer, standard library only. Nothing to `pip install`.
+- Python 3.10 or newer, standard library only. Nothing to `pip install`.
 - Network access to `https://api.ergoscan.me`. No API key.
 - The scripts make 1 call a second and slow down when the API's remaining budget runs low. The API
   allows 120 reads a minute per IP.
