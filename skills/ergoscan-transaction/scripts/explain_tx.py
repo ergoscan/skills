@@ -317,6 +317,12 @@ def analyze(tx: dict[str, Any], online: bool = False) -> dict[str, Any]:
         notes.append("The transaction was too large for ErgoScan to read whole: its summary covers part of it.")
     if height is None:
         notes.append("Pending: not in a block yet, and it can still drop out of the mempool.")
+    if fee == 0:
+        notes.append(
+            "No fee: no output pays the miner fee contract. Ergo has no minimum fee, so a miner may never pick it up."
+            if height is None
+            else "No fee: no output pays the miner fee contract. Ergo has no minimum fee and a miner included it anyway; 0 is the real fee, not a reading error."
+        )
     if erg_usd is None:
         notes.append("No ERG price for the time of this transaction: no dollar figures.")
     return {
@@ -365,7 +371,8 @@ def markdown(r: dict[str, Any], top: int = 10) -> str:
         lines.append("- Status: pending in the mempool")
     if r["confirmations"] is not None:
         lines.append(f"- Confirmations: {r['confirmations']}")
-    lines.append(f"- Fee: {r['fee']['erg']} ERG{dollars(r['fee']['usdThen'])}")
+    fee_text = " (no fee box: this transaction paid no fee)" if r["fee"]["nanoErg"] == "0" else dollars(r["fee"]["usdThen"])
+    lines.append(f"- Fee: {r['fee']['erg']} ERG{fee_text}")
     c = r["counts"]
     lines.append(f"- Boxes: {c['inputs']} in, {c['outputs']} out, {c['dataInputs']} read-only")
     if r["inputWallets"]:

@@ -48,7 +48,8 @@ metadata:
     so the first row is the biggest ERG loss: in a swap that is the pool, not the trader.
 - `inputWallets`: wallet addresses whose boxes the transaction spent. Only their keys could sign it,
   so they are the senders, and usually the fee payers. Use them to say who acted.
-- `fee`: the miner fee box. It is not in `flows`.
+- `fee`: the miner fee box. It is not in `flows`. 0 is a real fee when no output pays the fee
+  contract: Ergo has no minimum fee, and `notes[]` then says so. Do not call it a doubtful figure.
 - `minted[]`: the one token this transaction created, if any. Its id equals the first input box id.
 - `burned[]`: tokens that entered and did not come out.
 - `priceThen.ergUsd`: the hourly average ERG/USD at the time. `usdThen` fields use it. Present them

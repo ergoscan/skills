@@ -12,6 +12,8 @@
       GET any API path and print JSON. --fields keeps only these top-level keys. Answers larger than
       --max-bytes (default 20000) are replaced by a summary of their keys, so a huge block or list
       does not flood the context; raise the limit or narrow the query to see more.
+      Every time in milliseconds gets a readable twin: `timestamp` 1797263947262 comes with
+      `timestampUtc` "2026-12-14T15:59:07Z". Quote the twin; do not convert milliseconds by hand.
 
 Examples:
   python3 scripts/ergoscan.py resolve 1937000
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +33,32 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ergoscan_api as api  # noqa: E402
 
 MAX_CANDIDATES = 8
+
+# Keys that carry Unix time in milliseconds in ErgoScan answers (blocks, transactions, addresses,
+# mempool, Rosen events, health). Matched by name, because a bare number in this range can also be
+# an amount.
+TIME_KEYS = {"timestamp", "time", "ts", "firstSeen", "lastSeen"}
+TIME_SUFFIXES = ("Timestamp", "Ts", "AtMs")
+MS_FROM, MS_TO = 1_000_000_000_000, 4_102_444_800_000  # 2001-09-09 .. 2100-01-01
+
+
+def utc(ms: int) -> str:
+    return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def with_utc(value: Any) -> Any:
+    """Add `<key>Utc` next to every millisecond time, so a reader never converts one by hand."""
+    if isinstance(value, list):
+        return [with_utc(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    out: dict[str, Any] = {}
+    for key, item in value.items():
+        out[key] = with_utc(item)
+        is_ms = isinstance(item, int) and not isinstance(item, bool) and MS_FROM <= item < MS_TO
+        if is_ms and (key in TIME_KEYS or key.endswith(TIME_SUFFIXES)) and f"{key}Utc" not in value:
+            out[f"{key}Utc"] = utc(item)
+    return out
 
 
 def resolve(text: str) -> dict[str, Any]:
@@ -108,9 +137,10 @@ def main(argv: list[str]) -> int:
         else:
             path = rest[0] if rest[0].startswith("/") else "/" + rest[0]
             params = dict(p.split("=", 1) for p in rest[1:] if "=" in p)
-            out = api.get(path, params)
+            out = with_utc(api.get(path, params))
             if fields and isinstance(out, dict):
-                out = {k: out[k] for k in fields if k in out}
+                keep = set(fields) | {f"{k}Utc" for k in fields}
+                out = {k: v for k, v in out.items() if k in keep}
     except api.ApiError as error:
         print(json.dumps(error.as_json()))
         return 2

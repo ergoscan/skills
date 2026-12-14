@@ -35,6 +35,9 @@ Response headers `x-ratelimit-limit` and `x-ratelimit-remaining` show the budget
 
   Parse them without losing digits. Python's `json` does; JavaScript's `JSON.parse` does not above 2^53.
 - Fields ending in `Ui` (such as `amountUi`) are floats for display only. Use `amountRaw` or `amount`.
+- Times are Unix milliseconds, UTC: `timestamp`, `prevTimestamp`, `time`, `ts`, `firstTs`, `lastTs`,
+  `firstSeen`, `updatedAtMs`. `scripts/ergoscan.py get` adds a readable twin next to each one
+  (`timestampUtc: "2026-12-14T15:59:07Z"`). Quote the twin, or convert with code; never in your head.
 - Page lists with `cursor=` from the previous answer's `nextCursor`. On `/v1/blocks` and
   `/v1/transactions/recent`, `offset` is ignored: it always returns the newest page.
 
@@ -92,7 +95,7 @@ The `ergoscan-transaction` skill explains how to read it. The key is absent when
 
 | Path | Notes |
 | --- | --- |
-| `/v1/blocks?limit=&cursor=` | Latest blocks: `height`, `id`, `timestamp`, `txCount`, `size`, `feeNano`, `minerAddress`, `minerName` (a shortened address when no name is known). |
+| `/v1/blocks?limit=&cursor=` | Latest blocks: `height`, `id`, `timestamp`, `txCount`, `size`, `feeNano`, `minerAddress`, `minerName` (a shortened address when no name is known), `valueNano` (all outputs, including the emission box the reward transaction re-creates) and `userValueNano` (the same without the reward transaction: what ordinary transactions moved). `lithos: true` marks a block mined through Lithos, the decentralized mining protocol. |
 | `/v1/blocks/{id or height}?limit=0` | One block: `height`, `id`, `timestamp`, `txCount`, `minerAddress`, `feeNano`, and `txs[]` (25 by default; `limit`/`offset` page them). **The answer also carries `block`, the full raw block with every transaction, often hundreds of KB.** Read only the fields you need (`ergoscan.py get … --fields`). |
 | `/v1/boxes/{boxId}` | One box: `address`, `value`, `assets[]`, `additionalRegisters` (`R4`…`R9`, each `{serializedValue, sigmaType, renderedValue}`), `ergoTree`, `spentTransactionId` (null while unspent). |
 | `/v1/rent/box/{boxId}` | Storage rent for that box, under `rent`: `rent.ageBlocks`, `rent.blocksUntilRent`, `rent.rentDue`, `rent.minValueNano`, `rent.belowMinValue`, `rent.takenWhole`. |
@@ -110,6 +113,17 @@ The `ergoscan-transaction` skill explains how to read it. The key is absent when
 | `/v1/oracles/{slug}` | Oracle pool feeds. `ergusd` is ERG/USD, `xau-erg` is gold. Holds `quote`, `epoch`, `height` and the operators. |
 | `/v1/stats` | Catalog of 32 network charts. Ids include `transactions`, `fees`, `hashrate`, `emission`, `active-addresses`, `dex-volume`, `rent`, `utxo`. |
 | `/v1/stats/{id}?res=day\|week\|month&from=&to=&format=csv` | One series: `cols`, `rows`. `cols[0]` is the bucket start in ms UTC. |
+
+## Rosen Bridge
+
+| Path | Notes |
+| --- | --- |
+| `/v1/rosen/events?limit=&cursor=&status=` | Bridge transfers, newest first, at most 50 a page; page with `nextCursor` while `hasMore`. Each has `time` (ms), `fromChainLabel` → `toChainLabel`, `fromAddress`, `toAddress`, `tokenName`, `amountDisplay` (in token units; `amount` is raw, with `tokenDecimals`), `bridgeFeeDisplay`, `networkFeeDisplay`, `usd` (an estimate at that day's price; null when there is none), `status` (`processing`, `completed` or `fraud`), `triggerTxId` (the Ergo transaction), `sourceTxId` (on the source chain) and `paymentTxId` (on the target chain). `status=` filters. |
+| `/v1/rosen/health` | Totals: `eventsTotal`, `events24h`, counts by status, and `volume[]` for 7 and 30 days: `transfers`, `priced`, `usd`, and `unpriced[]` by token. |
+
+For "the biggest transfer in N days", page `/v1/rosen/events` until `time` is older than the window,
+then rank by `usd`. Transfers with `usd: null` cannot be ranked: name them, with their token amounts.
+The site page is https://ergoscan.me/rosen.
 
 ## Classic Explorer shape
 

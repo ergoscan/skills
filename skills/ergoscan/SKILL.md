@@ -3,9 +3,10 @@ name: ergoscan
 description: >-
   Look up the Ergo blockchain through ErgoScan (ergoscan.me) and its free public API
   (api.ergoscan.me): blocks, transactions, addresses, tokens and NFTs, boxes, the mempool, fees,
-  storage rent, oracle prices, network statistics. Use when a task names Ergo, ERG, an Ergo address,
-  transaction id, token id or box id, or asks for an explorer link or Explorer API call for Ergo.
-  Routes to ergoscan-transaction, ergoscan-address or ergoscan-trace when the task is one of theirs.
+  storage rent, oracle prices, Rosen Bridge transfers, network statistics. Use when a task names
+  Ergo, ERG, an Ergo address, transaction id, token id or box id, or asks for an explorer link or
+  Explorer API call for Ergo. Routes to ergoscan-transaction, ergoscan-address or ergoscan-trace
+  when the task is one of theirs.
 license: MIT
 metadata:
   homepage: https://ergoscan.me
@@ -63,7 +64,7 @@ you make now.
    | Explain one transaction: who paid whom, fee, tokens, what it did | `ergoscan-transaction` |
    | Describe an address or wallet: balance, tokens, activity, tag | `ergoscan-address` |
    | Follow money or a token across several transactions | `ergoscan-trace` |
-   | Anything else (a block, a token card, prices, fees, stats, raw API use) | this skill, [API reference](references/api.md) |
+   | Anything else (a block, a token card, prices, fees, stats, Rosen Bridge transfers, raw API use) | this skill, [API reference](references/api.md) |
 
 3. If a specialized skill is installed and matches, follow it completely. Otherwise use the API
    reference and `scripts/ergoscan.py get <path>`.
@@ -92,7 +93,8 @@ python3 scripts/ergoscan.py get /v1/tokens/03faf2cb329f2e90d6d23b58d91bbb6c046aa
 python3 scripts/ergoscan.py get /v1/blocks/1937000 limit=0 --fields height,id,timestamp,txCount,minerAddress
 ```
 
-It paces calls, retries once on 429, on 503 stale and on a network error, and prints JSON.
+It paces calls, retries once on 429, on 503 stale and on a network error, and prints JSON. Every
+time in milliseconds comes with a readable twin (`timestamp` → `timestampUtc`): quote that one.
 Errors print as `{"error": ..., "status": ..., "url": ...}` with exit code 2. An answer over 20 000
 bytes is replaced by a summary of its keys. Narrow it with `--fields`, a smaller `limit=`, or raise
 `--max-bytes`.

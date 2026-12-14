@@ -213,5 +213,24 @@ class Wording(unittest.TestCase):
         self.assertIn("more addresses", text)
 
 
+class Fee(unittest.TestCase):
+    def test_no_fee_box_is_a_real_zero(self):
+        r = explain_tx.analyze(load("tx-block-reward.json"))
+        self.assertEqual(r["fee"]["nanoErg"], "0")
+        self.assertTrue(any(n.startswith("No fee: no output pays the miner fee contract") for n in r["notes"]), r["notes"])
+        self.assertIn("- Fee: 0 ERG (no fee box: this transaction paid no fee)", explain_tx.markdown(r))
+
+    def test_a_paid_fee_has_no_such_note(self):
+        r = explain_tx.analyze(load("tx-swap.json"))
+        self.assertEqual(r["fee"]["nanoErg"], "1100000")
+        self.assertFalse(any(n.startswith("No fee") for n in r["notes"]))
+
+    def test_pending_without_fee_may_never_be_mined(self):
+        tx = load("tx-block-reward.json")
+        tx.update(inclusionHeight=None, timestamp=None, priceThen=None)
+        r = explain_tx.analyze(tx)
+        self.assertTrue(any("may never pick it up" in n for n in r["notes"]), r["notes"])
+
+
 if __name__ == "__main__":
     unittest.main()
