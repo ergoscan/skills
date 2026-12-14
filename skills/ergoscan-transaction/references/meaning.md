@@ -17,6 +17,7 @@ transactions). The site shows the same words.
 | `count`, `count2` | Counts whose sense depends on the action: for `multisend`, `count` = receivers (and `count2` = NFTs when it sends NFTs); for `consolidate`, `count` boxes were merged into `count2`; for `fee-collect` and `rent`, `count` = boxes spent (`rent`: `count2` = addresses that shared the rent). |
 | `each` | The amount every receiver got, when all got the same. |
 | `sub` | A finer kind inside the action, for example `pool` (a mining pool payout) or `nft` on a multi-send, `collect` or `renew` on storage rent. |
+| Miner payout (`miner-payout`) | Two kinds. `sub: "pool"`: the pool named in `actorName` (or its reward lock) **pays**: `gave` is what its `count` receivers got, `count2` is how many matured block-reward boxes it opened. `sub: "claim"`: a miner takes its own reward: `got`, from `count2` reward boxes. Both may carry `extra[]` with `role: "reemission"`: ERG the reward locks send to re-emission (EIP-27), which is not part of `gave`. |
 | `reemission` | On a block reward: ERG of the reward owed to re-emission (EIP-27); the `got` amount is what the miner keeps. |
 | `feePayer` | Present only when someone other than the actor paid the fee; `null` means an executor bot paid. |
 | `secondary[]` | Further actions in the same transaction (for example a service transaction that also minted an NFT). |

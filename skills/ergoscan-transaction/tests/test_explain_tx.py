@@ -170,6 +170,43 @@ class Wording(unittest.TestCase):
         tx["meaning"]["truncated"] = True
         self.assertTrue(any("too large" in n for n in explain_tx.analyze(tx)["notes"]))
 
+    def test_pool_payout_is_by_the_pool(self):
+        # Live meaning of 46021b01…c77f (14 Dec 2026): 2miners pays its wallet from 195 matured block rewards
+        # and the reward locks send 600 ERG to re-emission. The old line read "Miner payout to 2miners: gave …".
+        meaning = {
+            "v": 13, "action": "miner-payout", "protocol": "ergo", "sub": "pool",
+            "actor": "88dhgzEuTXaRQTX5KNdnaWTTX7fEZVEQRn6qP4MJotPuRnS3QpoJxYpSaXoU1y7SHp8ZXMp92TH22DBY",
+            "actorName": "2miners", "count": 1, "count2": 195,
+            "gave": [{"amount": "305694739440"}],
+            "feePayer": "9hcksqJGwwYP6hwxzs6fAqfu3Qdi7YdHoK9GrUxpYhNDeFCZrPh",
+            "extra": [{"to": "6KxusedL87PBibr1t1f4ggzAyTAmWEPqSpqXbkdoybNwHVw5Nb7cUESBmQw5XK8TyvbQiueyqkR9XMNaUgpWx3jT54p",
+                       "asset": {"amount": "600000000000"}, "role": "reemission"}],
+        }
+        line = explain_tx.meaning_view(meaning, explain_tx.TokenBook(False))["line"]
+        self.assertEqual(
+            line,
+            "Miner payout by 2miners to 1 miner: gave 305.69473944 ERG, from 195 block rewards; "
+            "also 600 ERG to re-emission. Fee paid by 9hcksq…ZrPh",
+        )
+
+    def test_miner_claim_says_to(self):
+        meaning = {"action": "miner-payout", "sub": "claim", "actor": "9fClaimMinerAddressXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+                   "count": 1, "count2": 2, "got": [{"amount": "6000000000"}]}
+        line = explain_tx.meaning_view(meaning, explain_tx.TokenBook(False))["line"]
+        self.assertTrue(line.startswith("Miner payout to 9fClai"), line)
+        self.assertIn("got 6 ERG, from 2 block rewards", line)
+
+    def test_an_actor_who_only_gave_is_never_to(self):
+        meaning = {"action": "payout", "protocol": "lithos", "actor": "9fGiverAddressXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+                   "gave": [{"amount": "1000000000"}]}
+        line = explain_tx.meaning_view(meaning, explain_tx.TokenBook(False))["line"]
+        self.assertIn("(lithos) by 9fGive", line)
+
+    def test_block_reward_shows_reemission(self):
+        r = explain_tx.analyze(load("tx-block-reward.json"))
+        self.assertTrue(r["meaning"]["line"].startswith("Block reward to "), r["meaning"]["line"])
+        self.assertIn("(+6 ERG to re-emission)", r["meaning"]["line"])
+
     def test_top_rows_in_markdown(self):
         r = explain_tx.analyze(load("tx-service-mint.json"))
         text = explain_tx.markdown(r, top=3)

@@ -66,8 +66,14 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "to-contract": ("Sent to contract", "unknown"),
 }
 
-# Actions where the actor is the one who receives: say "to X", not "by X".
+# Actions where the actor is the one who receives: say "to X", not "by X". A miner payout is one only
+# when the miner claims its own reward (sub "claim"); a pool paying out (sub "pool") is the giver.
+# Whatever the action, an actor who only gave is never "to".
 RECEIVING = {"payout", "miner-payout", "block-reward", "fee-collect", "bridge-in", "unstake", "rent"}
+
+
+def plural(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
 
 CONFIDENCE = {
     "exact": "exact: a known contract or rule decided it",
@@ -151,6 +157,8 @@ def meaning_view(meaning: dict[str, Any] | None, book: TokenBook) -> dict[str, A
         return out
 
     gave, got = side(meaning.get("gave")), side(meaning.get("got"))
+    sub = meaning.get("sub")
+    receiving = action in RECEIVING and sub != "pool" and not (gave and not got)
     who = meaning.get("actorName") or api.short(meaning.get("actor"))
     line = label
     if meaning.get("protocol") and meaning["protocol"] != "ergo":
@@ -165,7 +173,9 @@ def meaning_view(meaning: dict[str, Any] | None, book: TokenBook) -> dict[str, A
     elif action in ("fee-collect", "rent") and count:
         line += f", {count} boxes"
     if who:
-        line += f" {'to' if action in RECEIVING else 'by'} {who}"
+        line += f" {'to' if receiving else 'by'} {who}"
+    if action == "miner-payout" and sub == "pool" and count:
+        line += " to " + plural(count, "miner", "miners")
     if meaning.get("counterparty") or meaning.get("counterpartyName"):
         line += f" to {meaning.get('counterpartyName') or api.short(meaning.get('counterparty'))}"
     if meaning.get("chain"):
@@ -177,6 +187,22 @@ def meaning_view(meaning: dict[str, Any] | None, book: TokenBook) -> dict[str, A
         parts.append("got " + ", ".join(asset_text(x) for x in got))
     if parts:
         line += ": " + "; ".join(parts)
+    if action == "miner-payout" and count2:
+        line += f", from {plural(count2, 'block reward', 'block rewards')}"
+    re_share = meaning.get("reemission")
+    if re_share and re_share.get("amount"):
+        # EIP-27: the part of a block reward that goes to the re-emission contract.
+        line += f" (+{asset_text(book.show(re_share.get('token'), int(re_share['amount'])))} to re-emission)"
+    extras = []
+    for e in meaning.get("extra") or []:
+        asset = e.get("asset") or {}
+        if not asset.get("amount"):
+            continue
+        to = "re-emission" if e.get("role") == "reemission" else (e.get("name") or api.short(e.get("to")))
+        extras.append(f"{asset_text(book.show(asset.get('token'), int(asset['amount'])))} to {to}")
+    if extras:
+        more = f" and {len(extras) - 2} more" if len(extras) > 2 else ""
+        line += "; also " + ", ".join(extras[:2]) + more
     if meaning.get("each"):
         each = meaning["each"]
         line += f", {asset_text(book.show(each.get('token'), int(each['amount'])))} each"
@@ -206,6 +232,7 @@ def meaning_view(meaning: dict[str, Any] | None, book: TokenBook) -> dict[str, A
         "count2": count2,
         "feePayer": meaning.get("feePayer", "actor"),
         "chain": meaning.get("chain"),
+        "sub": sub,
         "truncated": bool(meaning.get("truncated")),
         "line": line,
         "raw": meaning,
