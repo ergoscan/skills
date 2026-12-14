@@ -1,0 +1,4 @@
+interface:
+  display_name: "ErgoScan"
+  short_description: "Look up Ergo blocks, transactions, addresses and tokens"
+  default_prompt: "Use $ergoscan to look this up on the Ergo blockchain."

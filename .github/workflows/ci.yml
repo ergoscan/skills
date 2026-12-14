@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Validate skills
+        run: python scripts/validate_skills.py
+      - name: Frontmatter is real YAML
+        run: |
+          pip install --quiet pyyaml
+          python - <<'PY'
+          import pathlib, yaml
+          for f in sorted(pathlib.Path("skills").glob("*/SKILL.md")):
+              head = f.read_text(encoding="utf-8").split("---")[1]
+              data = yaml.safe_load(head)
+              assert data["name"] == f.parent.name, f
+              print("ok", f.parent.name)
+          for f in sorted(pathlib.Path("skills").glob("*/agents/*.yaml")):
+              data = yaml.safe_load(f.read_text(encoding="utf-8"))
+              assert set(data["interface"]) >= {"display_name", "short_description", "default_prompt"}, f
+              print("ok", f)
+          PY
+      - name: Repository tests
+        run: python -m unittest discover -s tests -v
+      - name: Skill tests (offline, no network)
+        run: |
+          for d in skills/*/tests; do
+            (cd "$(dirname "$d")" && python -m unittest discover -s tests -v)
+          done

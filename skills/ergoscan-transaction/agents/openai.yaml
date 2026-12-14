@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ergo transaction"
+  short_description: "Explain an Ergo transaction in plain words"
+  default_prompt: "Use $ergoscan-transaction to explain what this Ergo transaction did."
