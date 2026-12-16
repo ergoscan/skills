@@ -78,6 +78,7 @@ All tests run offline. `shared/ergoscan_api.py` is the one HTTP helper. Edit it 
 ## Links
 
 - Explorer: https://ergoscan.me
+- For apps that take an MCP server (Grok, Claude, ChatGPT, Cursor): https://mcp.ergoscan.me, no install. Code: [ergoscan/mcp](https://github.com/ergoscan/mcp)
 - API docs: https://api.ergoscan.me/docs
 - Problems with the data or the API: https://github.com/ergoscan/ergoscan/issues
 - Problems with these skills: [issues here](https://github.com/ergoscan/skills/issues)
